@@ -569,42 +569,56 @@ ALTER TABLE public.ai_recommendations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 
 -- Profiles: users read/update own profile (role locked); admin reads/manages all
+DROP POLICY IF EXISTS "profiles_select_own_or_admin" ON public.profiles;
 CREATE POLICY "profiles_select_own_or_admin" ON public.profiles
     FOR SELECT USING (id = auth.uid() OR public.current_user_role() IN ('admin', 'emergency_responder', 'logistics_coordinator'));
+DROP POLICY IF EXISTS "profiles_update_own" ON public.profiles;
 CREATE POLICY "profiles_update_own" ON public.profiles
     FOR UPDATE USING (id = auth.uid()) WITH CHECK (id = auth.uid() AND role = (SELECT role FROM public.profiles WHERE id = auth.uid()));
+DROP POLICY IF EXISTS "profiles_admin_all" ON public.profiles;
 CREATE POLICY "profiles_admin_all" ON public.profiles
     FOR ALL USING (public.current_user_role() = 'admin');
 
 -- Emergencies: public/authenticated read; responders, coordinators, admins write
+DROP POLICY IF EXISTS "emergencies_read_all" ON public.emergencies;
 CREATE POLICY "emergencies_read_all" ON public.emergencies
     FOR SELECT USING (TRUE);
+DROP POLICY IF EXISTS "emergencies_staff_write" ON public.emergencies;
 CREATE POLICY "emergencies_staff_write" ON public.emergencies
     FOR ALL USING (public.current_user_role() IN ('emergency_responder', 'logistics_coordinator', 'admin'));
 
 -- Emergency Requests: citizens see/create own; staff see/manage all
+DROP POLICY IF EXISTS "requests_citizen_own" ON public.emergency_requests;
 CREATE POLICY "requests_citizen_own" ON public.emergency_requests
     FOR SELECT USING (citizen_id = auth.uid() OR public.current_user_role() IN ('emergency_responder', 'logistics_coordinator', 'admin'));
+DROP POLICY IF EXISTS "requests_citizen_insert" ON public.emergency_requests;
 CREATE POLICY "requests_citizen_insert" ON public.emergency_requests
     FOR INSERT WITH CHECK (citizen_id = auth.uid());
+DROP POLICY IF EXISTS "requests_staff_update" ON public.emergency_requests;
 CREATE POLICY "requests_staff_update" ON public.emergency_requests
     FOR UPDATE USING (public.current_user_role() IN ('emergency_responder', 'logistics_coordinator', 'admin'));
 
 -- Emergency Updates
+DROP POLICY IF EXISTS "updates_read_authenticated" ON public.emergency_updates;
 CREATE POLICY "updates_read_authenticated" ON public.emergency_updates
     FOR SELECT USING (auth.uid() IS NOT NULL);
+DROP POLICY IF EXISTS "updates_staff_insert" ON public.emergency_updates;
 CREATE POLICY "updates_staff_insert" ON public.emergency_updates
     FOR INSERT WITH CHECK (public.current_user_role() IN ('emergency_responder', 'logistics_coordinator', 'admin'));
 
 -- Suppliers: authenticated read verified; owner manages own; admin manages all
+DROP POLICY IF EXISTS "suppliers_read" ON public.suppliers;
 CREATE POLICY "suppliers_read" ON public.suppliers
     FOR SELECT USING (is_verified = TRUE OR owner_id = auth.uid() OR public.current_user_role() IN ('emergency_responder', 'logistics_coordinator', 'admin'));
+DROP POLICY IF EXISTS "suppliers_owner_write" ON public.suppliers;
 CREATE POLICY "suppliers_owner_write" ON public.suppliers
     FOR ALL USING (owner_id = auth.uid() OR public.current_user_role() = 'admin');
 
 -- Resources: authenticated read; supplier owns its resources; coordinators/responders/admin manage
+DROP POLICY IF EXISTS "resources_read" ON public.resources;
 CREATE POLICY "resources_read" ON public.resources
     FOR SELECT USING (TRUE);
+DROP POLICY IF EXISTS "resources_write" ON public.resources;
 CREATE POLICY "resources_write" ON public.resources
     FOR ALL USING (
         public.current_user_role() IN ('emergency_responder', 'logistics_coordinator', 'admin')
@@ -612,69 +626,89 @@ CREATE POLICY "resources_write" ON public.resources
     );
 
 -- Inventory movements
+DROP POLICY IF EXISTS "movements_read" ON public.inventory_movements;
 CREATE POLICY "movements_read" ON public.inventory_movements
     FOR SELECT USING (public.current_user_role() IN ('emergency_responder', 'logistics_coordinator', 'supplier', 'admin'));
+DROP POLICY IF EXISTS "movements_insert" ON public.inventory_movements;
 CREATE POLICY "movements_insert" ON public.inventory_movements
     FOR INSERT WITH CHECK (public.current_user_role() IN ('emergency_responder', 'logistics_coordinator', 'supplier', 'admin'));
 
 -- Supply Orders & Order Items
+DROP POLICY IF EXISTS "orders_read" ON public.supply_orders;
 CREATE POLICY "orders_read" ON public.supply_orders
     FOR SELECT USING (
         public.current_user_role() IN ('emergency_responder', 'logistics_coordinator', 'admin')
         OR supplier_id IN (SELECT id FROM public.suppliers WHERE owner_id = auth.uid())
     );
+DROP POLICY IF EXISTS "orders_write" ON public.supply_orders;
 CREATE POLICY "orders_write" ON public.supply_orders
     FOR ALL USING (
         public.current_user_role() IN ('emergency_responder', 'logistics_coordinator', 'admin')
         OR supplier_id IN (SELECT id FROM public.suppliers WHERE owner_id = auth.uid())
     );
 
+DROP POLICY IF EXISTS "order_items_read" ON public.order_items;
 CREATE POLICY "order_items_read" ON public.order_items
     FOR SELECT USING (auth.uid() IS NOT NULL);
+DROP POLICY IF EXISTS "order_items_write" ON public.order_items;
 CREATE POLICY "order_items_write" ON public.order_items
     FOR ALL USING (public.current_user_role() IN ('emergency_responder', 'logistics_coordinator', 'admin'));
 
 -- Vehicles, Deliveries, Delivery Locations
+DROP POLICY IF EXISTS "vehicles_read" ON public.vehicles;
 CREATE POLICY "vehicles_read" ON public.vehicles
     FOR SELECT USING (auth.uid() IS NOT NULL);
+DROP POLICY IF EXISTS "vehicles_write" ON public.vehicles;
 CREATE POLICY "vehicles_write" ON public.vehicles
     FOR ALL USING (public.current_user_role() IN ('logistics_coordinator', 'emergency_responder', 'admin'));
 
+DROP POLICY IF EXISTS "deliveries_read" ON public.deliveries;
 CREATE POLICY "deliveries_read" ON public.deliveries
     FOR SELECT USING (auth.uid() IS NOT NULL);
+DROP POLICY IF EXISTS "deliveries_write" ON public.deliveries;
 CREATE POLICY "deliveries_write" ON public.deliveries
     FOR ALL USING (public.current_user_role() IN ('logistics_coordinator', 'emergency_responder', 'admin'));
 
+DROP POLICY IF EXISTS "delivery_locations_read" ON public.delivery_locations;
 CREATE POLICY "delivery_locations_read" ON public.delivery_locations
     FOR SELECT USING (auth.uid() IS NOT NULL);
+DROP POLICY IF EXISTS "delivery_locations_write" ON public.delivery_locations;
 CREATE POLICY "delivery_locations_write" ON public.delivery_locations
     FOR INSERT WITH CHECK (public.current_user_role() IN ('logistics_coordinator', 'emergency_responder', 'admin'));
 
 -- Shelters: public read; staff write
+DROP POLICY IF EXISTS "shelters_read" ON public.shelters;
 CREATE POLICY "shelters_read" ON public.shelters
     FOR SELECT USING (TRUE);
+DROP POLICY IF EXISTS "shelters_write" ON public.shelters;
 CREATE POLICY "shelters_write" ON public.shelters
     FOR ALL USING (public.current_user_role() IN ('emergency_responder', 'logistics_coordinator', 'admin'));
 
 -- Notifications: recipient or target role
+DROP POLICY IF EXISTS "notifications_read" ON public.notifications;
 CREATE POLICY "notifications_read" ON public.notifications
     FOR SELECT USING (
         recipient_id = auth.uid()
         OR target_role = public.current_user_role()
         OR public.current_user_role() = 'admin'
     );
+DROP POLICY IF EXISTS "notifications_update_own" ON public.notifications;
 CREATE POLICY "notifications_update_own" ON public.notifications
     FOR UPDATE USING (recipient_id = auth.uid() OR target_role = public.current_user_role());
 
 -- AI Runs & Recommendations
+DROP POLICY IF EXISTS "ai_runs_read" ON public.ai_agent_runs;
 CREATE POLICY "ai_runs_read" ON public.ai_agent_runs
     FOR SELECT USING (public.current_user_role() IN ('emergency_responder', 'logistics_coordinator', 'admin'));
+DROP POLICY IF EXISTS "ai_recommendations_read" ON public.ai_recommendations;
 CREATE POLICY "ai_recommendations_read" ON public.ai_recommendations
     FOR SELECT USING (public.current_user_role() IN ('emergency_responder', 'logistics_coordinator', 'admin'));
+DROP POLICY IF EXISTS "ai_recommendations_write" ON public.ai_recommendations;
 CREATE POLICY "ai_recommendations_write" ON public.ai_recommendations
     FOR UPDATE USING (public.current_user_role() IN ('emergency_responder', 'logistics_coordinator', 'admin'));
 
 -- Audit Logs: admin only
+DROP POLICY IF EXISTS "audit_logs_admin_read" ON public.audit_logs;
 CREATE POLICY "audit_logs_admin_read" ON public.audit_logs
     FOR SELECT USING (public.current_user_role() = 'admin');
 
@@ -732,10 +766,15 @@ ALTER TABLE public.weather_alerts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_conversations ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "weather_alerts_read_all" ON public.weather_alerts;
 CREATE POLICY "weather_alerts_read_all" ON public.weather_alerts FOR SELECT USING (TRUE);
+DROP POLICY IF EXISTS "weather_alerts_staff_write" ON public.weather_alerts;
 CREATE POLICY "weather_alerts_staff_write" ON public.weather_alerts FOR ALL USING (public.current_user_role() IN ('emergency_responder', 'logistics_coordinator', 'admin'));
+DROP POLICY IF EXISTS "user_settings_own" ON public.user_settings;
 CREATE POLICY "user_settings_own" ON public.user_settings FOR ALL USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
+DROP POLICY IF EXISTS "ai_conversations_own" ON public.ai_conversations;
 CREATE POLICY "ai_conversations_own" ON public.ai_conversations FOR SELECT USING (user_id = auth.uid() OR public.current_user_role() = 'admin');
+DROP POLICY IF EXISTS "ai_conversations_insert" ON public.ai_conversations;
 CREATE POLICY "ai_conversations_insert" ON public.ai_conversations FOR INSERT WITH CHECK (user_id IS NULL OR user_id = auth.uid());
 
 
@@ -755,5 +794,7 @@ CREATE TABLE IF NOT EXISTS public.responder_locations (
 );
 
 ALTER TABLE public.responder_locations ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "responder_locations_staff_read" ON public.responder_locations;
 CREATE POLICY "responder_locations_staff_read" ON public.responder_locations FOR SELECT USING (public.current_user_role() IN ('emergency_responder', 'logistics_coordinator', 'admin'));
+DROP POLICY IF EXISTS "responder_locations_own_write" ON public.responder_locations;
 CREATE POLICY "responder_locations_own_write" ON public.responder_locations FOR ALL USING (responder_id = auth.uid() AND public.current_user_role() IN ('emergency_responder', 'logistics_coordinator', 'admin')) WITH CHECK (responder_id = auth.uid() AND public.current_user_role() IN ('emergency_responder', 'logistics_coordinator', 'admin'));
