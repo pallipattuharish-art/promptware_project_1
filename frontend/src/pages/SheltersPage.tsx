@@ -41,9 +41,14 @@ export const SheltersPage: React.FC = () => {
     <div className="min-h-screen bg-[#F5F7FA] text-[#101B2D]">
       <header className="bg-[#101B2D] text-white px-4 sm:px-6 h-16 flex items-center justify-between">
         <Link to="/" className="font-bold text-sm">← EMERGENCY MANAGEMENT</Link>
-        <Link to="/safety-guide" className="text-xs font-semibold text-blue-300 hover:underline">
-          Safety Guidance
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link to="/safety-guide" className="text-xs font-semibold text-blue-300 hover:underline">
+            Safety Guidance
+          </Link>
+          <Link to="/signin" className="px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-xs font-semibold text-white">
+            Sign In
+          </Link>
+        </div>
       </header>
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">

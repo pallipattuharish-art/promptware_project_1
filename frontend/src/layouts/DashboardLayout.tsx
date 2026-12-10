@@ -58,6 +58,13 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
               <Globe className="w-3.5 h-3.5 text-[#2563EB]" />
               {language === 'en' ? 'తెలుగు' : 'EN'}
             </button>
+            <Link
+              to="/signin"
+              className="px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 transition"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              {session ? session.name : 'Sign In'}
+            </Link>
             <NotificationBell />
             <button
               type="button"

@@ -103,6 +103,12 @@ export const PublicSafetyGuidePage: React.FC = () => {
             {language === 'en' ? 'తెలుగు (Telugu)' : 'English'}
           </button>
           <Link
+            to="/signin"
+            className="px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-xs font-semibold"
+          >
+            Sign In
+          </Link>
+          <Link
             to="/citizen-sos"
             className="px-3.5 py-1.5 rounded-lg bg-[#DC2626] hover:bg-red-700 text-xs font-bold"
           >

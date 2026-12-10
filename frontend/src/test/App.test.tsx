@@ -23,7 +23,7 @@ describe('Emergency Management Frontend (Simple Sign-In + Open Access)', () => {
     );
     expect(screen.getByText(/Quick Emergency Safety/i)).toBeInTheDocument();
     expect(screen.getByText(/Open Dashboard/i)).toBeInTheDocument();
-    expect(screen.getByText(/Sign In/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Sign In/i).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByText(/Route Optimization Agent/i));
     expect(screen.getByText(/Agent 4 Inspector/i)).toBeInTheDocument();

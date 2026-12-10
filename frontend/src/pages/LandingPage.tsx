@@ -216,6 +216,12 @@ export const LandingPage: React.FC = () => {
             >
               {t('commandCenter')} <Activity className="w-4 h-4" />
             </Link>
+            <Link
+              to="/signin"
+              className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/25 text-white font-semibold flex items-center justify-center gap-2 transition"
+            >
+              {session ? `Signed in: ${session.name}` : 'Sign In'}
+            </Link>
           </div>
           <p className="mt-6 text-xs text-slate-400">
             Decision-support tool only — not a replacement for official emergency services or human coordinators.
@@ -426,6 +432,9 @@ export const LandingPage: React.FC = () => {
           Access instant safety guidance, SOS reporting, or the Emergency Command Center directly.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-4">
+          <Link to="/signin" className="px-6 py-3 rounded-xl bg-white text-[#101B2D] hover:bg-slate-100 font-semibold text-sm transition">
+            {session ? `Signed in as ${session.name}` : 'Sign In'}
+          </Link>
           <Link to="/dashboard" className="px-6 py-3 rounded-xl bg-[#2563EB] hover:bg-blue-600 font-semibold text-sm transition">
             Open Operational Dashboard
           </Link>
