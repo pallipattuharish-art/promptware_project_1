@@ -1,8 +1,10 @@
 """FastAPI application entrypoint for Emergency Management API."""
 
+from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
@@ -55,3 +57,38 @@ for router in (
     admin.router,
 ):
     app.include_router(router, prefix="/api")
+
+
+# Unified local serving: when frontend/dist and admin/dist exist locally,
+# serve everything from one localhost URL (http://localhost:8000/).
+# On Render (backend-only deploy), these directories do not exist and are skipped.
+_ROOT_DIR = Path(__file__).resolve().parents[2]
+_ADMIN_DIST = _ROOT_DIR / "admin" / "dist"
+_FRONTEND_DIST = _ROOT_DIR / "frontend" / "dist"
+
+if _ADMIN_DIST.is_dir():
+    _admin_assets = _ADMIN_DIST / "assets"
+    if _admin_assets.is_dir():
+        app.mount("/admin/assets", StaticFiles(directory=str(_admin_assets)), name="admin-assets")
+
+    @app.get("/admin", include_in_schema=False)
+    @app.get("/admin/{full_path:path}", include_in_schema=False)
+    async def serve_admin_spa(full_path: str = ""):
+        target = _ADMIN_DIST / full_path
+        if full_path and target.is_file():
+            return FileResponse(str(target))
+        return FileResponse(str(_ADMIN_DIST / "index.html"))
+
+if _FRONTEND_DIST.is_dir():
+    _frontend_assets = _FRONTEND_DIST / "assets"
+    if _frontend_assets.is_dir():
+        app.mount("/assets", StaticFiles(directory=str(_frontend_assets)), name="frontend-assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def serve_frontend_spa(full_path: str = ""):
+        if full_path.startswith("api"):
+            return JSONResponse(status_code=404, content={"detail": "Not found"})
+        target = _FRONTEND_DIST / full_path
+        if full_path and target.is_file():
+            return FileResponse(str(target))
+        return FileResponse(str(_FRONTEND_DIST / "index.html"))
