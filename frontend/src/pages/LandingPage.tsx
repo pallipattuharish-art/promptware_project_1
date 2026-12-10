@@ -16,6 +16,7 @@ import {
   Users,
 } from 'lucide-react';
 import { api } from '../services/api';
+import { useSession } from '../contexts/SessionContext';
 import { useSettings } from '../contexts/SettingsContext';
 
 interface PublicStats {
@@ -100,6 +101,7 @@ const AGENTS = [
 ];
 
 export const LandingPage: React.FC = () => {
+  const { session } = useSession();
   const { language, setLanguage, t } = useSettings();
   const [stats, setStats] = useState<PublicStats | null>(null);
   const [loadingStats, setLoadingStats] = useState(false);
@@ -157,6 +159,12 @@ export const LandingPage: React.FC = () => {
               className="hidden sm:inline-flex px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition"
             >
               {t('shelters')}
+            </Link>
+            <Link
+              to="/signin"
+              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition"
+            >
+              {session ? session.name : 'Sign In'}
             </Link>
             <Link
               to="/dashboard"

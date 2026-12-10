@@ -8,6 +8,8 @@ import {
   Globe,
   Home,
   LayoutDashboard,
+  LogIn,
+  LogOut,
   Menu,
   Settings,
   ShieldAlert,
@@ -15,10 +17,12 @@ import {
   Truck,
   X,
 } from 'lucide-react';
+import { useSession } from '../contexts/SessionContext';
 import { useSettings } from '../contexts/SettingsContext';
 import { NotificationBell } from '../components/NotificationBell';
 
 export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { session, signOut } = useSession();
   const { language, setLanguage } = useSettings();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -135,19 +139,31 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
           })}
         </nav>
 
-        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-slate-800">
-          <div className="text-xs text-slate-400 mb-2">
-            Public Emergency Portal
-            <div className="mt-0.5 uppercase tracking-wider text-[10px] text-emerald-400">
-              Open Access · No Login Required
-            </div>
-          </div>
-          <Link
-            to="/"
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition"
-          >
-            <Home className="w-4 h-4" /> Landing Home
-          </Link>
+        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-slate-800 space-y-2">
+          {session ? (
+            <>
+              <div className="text-xs text-slate-400">
+                Signed in as <span className="text-white font-medium">{session.name}</span>
+                <div className="mt-0.5 uppercase tracking-wider text-[10px] text-blue-400">
+                  {session.role.replace(/_/g, ' ')}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={signOut}
+                className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition"
+              >
+                <LogOut className="w-4 h-4" /> Sign Out
+              </button>
+            </>
+          ) : (
+            <Link
+              to="/signin"
+              className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-[#2563EB] hover:bg-blue-600 text-xs font-semibold text-white transition"
+            >
+              <LogIn className="w-4 h-4" /> Simple Sign In
+            </Link>
+          )}
         </div>
       </aside>
     </div>

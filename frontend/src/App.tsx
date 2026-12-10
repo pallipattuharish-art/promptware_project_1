@@ -1,8 +1,10 @@
 import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
+import { SessionProvider } from './contexts/SessionContext';
 import { SettingsProvider, useSettings } from './contexts/SettingsContext';
 import { LandingPage } from './pages/LandingPage';
+import { SignInPage } from './pages/SignInPage';
 import { PublicSafetyGuidePage } from './pages/PublicSafetyGuidePage';
 import { SheltersPage } from './pages/SheltersPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -22,6 +24,7 @@ const AppRoutes: React.FC = () => {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<LandingPage />} />
+          <Route path="/signin" element={<SignInPage />} />
           <Route path="/safety-guide" element={<PublicSafetyGuidePage />} />
           <Route path="/shelters" element={<SheltersPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
@@ -42,9 +45,11 @@ const AppRoutes: React.FC = () => {
 
 export const App: React.FC = () => {
   return (
-    <SettingsProvider>
-      <AppRoutes />
-    </SettingsProvider>
+    <SessionProvider>
+      <SettingsProvider>
+        <AppRoutes />
+      </SettingsProvider>
+    </SessionProvider>
   );
 };
 
