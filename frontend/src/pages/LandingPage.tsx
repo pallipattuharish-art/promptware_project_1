@@ -153,16 +153,16 @@ export const LandingPage: React.FC = () => {
               {t('safetyGuide')}
             </Link>
             <Link
-              to="/login"
-              className="px-3 py-2 text-sm font-medium text-slate-200 hover:text-white transition"
+              to="/shelters"
+              className="hidden sm:inline-flex px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition"
             >
-              {t('signIn')}
+              {t('shelters')}
             </Link>
             <Link
-              to="/register"
+              to="/dashboard"
               className="px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-blue-600 text-sm font-semibold text-white shadow-sm shadow-blue-500/30 transition"
             >
-              {t('register')}
+              {t('openDashboard')}
             </Link>
           </div>
         </div>
@@ -415,14 +415,14 @@ export const LandingPage: React.FC = () => {
       <section className="bg-[#101B2D] text-white py-14 px-4 sm:px-6 text-center">
         <h2 className="text-2xl sm:text-3xl font-bold">Ready to Coordinate Faster Relief?</h2>
         <p className="text-slate-300 mt-2 text-sm">
-          Register as a Citizen or Supplier, or sign in to the Command Center.
+          Access instant safety guidance, SOS reporting, or the Emergency Command Center directly.
         </p>
-        <div className="mt-6 flex justify-center gap-4">
-          <Link to="/register" className="px-6 py-3 rounded-xl bg-[#2563EB] hover:bg-blue-600 font-semibold text-sm transition">
-            Create Account
+        <div className="mt-6 flex flex-wrap justify-center gap-4">
+          <Link to="/dashboard" className="px-6 py-3 rounded-xl bg-[#2563EB] hover:bg-blue-600 font-semibold text-sm transition">
+            Open Operational Dashboard
           </Link>
-          <Link to="/login" className="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-semibold text-sm transition">
-            Sign In
+          <Link to="/safety-guide" className="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-[#101B2D] font-semibold text-sm transition">
+            Instant Safety Guide
           </Link>
         </div>
       </section>

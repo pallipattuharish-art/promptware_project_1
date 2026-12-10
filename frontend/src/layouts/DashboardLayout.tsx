@@ -1,36 +1,33 @@
 import React, { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   Activity,
   Bot,
   Boxes,
   Building2,
   Globe,
+  Home,
   LayoutDashboard,
-  LogOut,
   Menu,
   Settings,
   ShieldAlert,
   ShieldCheck,
   Truck,
-  UserCircle,
   X,
 } from 'lucide-react';
-import { useAuth } from '../contexts/AuthContext';
 import { useSettings } from '../contexts/SettingsContext';
 import { NotificationBell } from '../components/NotificationBell';
 
 export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, signOut } = useAuth();
   const { language, setLanguage } = useSettings();
   const location = useLocation();
-  const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const navItems = [
     { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
     { to: '/safety-guide', label: 'Safety Guide & AI', icon: ShieldCheck },
-    { to: '/citizen-sos', label: 'Citizen SOS & Shelters', icon: ShieldAlert },
+    { to: '/shelters', label: 'Verified Shelters', icon: Home },
+    { to: '/citizen-sos', label: 'Citizen SOS', icon: ShieldAlert },
     { to: '/responder', label: 'Responder Ops', icon: ShieldCheck },
     { to: '/command-center', label: 'Command Center', icon: Activity },
     { to: '/ai-agents', label: 'AI Multi-Agent Hub', icon: Bot },
@@ -38,13 +35,7 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
     { to: '/suppliers', label: 'Supplier Portal', icon: Building2 },
     { to: '/logistics', label: 'Logistics & Fleet', icon: Truck },
     { to: '/settings', label: 'Settings & Language', icon: Settings },
-    { to: '/profile', label: 'My Profile', icon: UserCircle },
   ];
-
-  const handleLogout = async () => {
-    await signOut();
-    navigate('/login');
-  };
 
   return (
     <div className="min-h-screen flex bg-[#F5F7FA]">
@@ -146,18 +137,17 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
 
         <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-slate-800">
           <div className="text-xs text-slate-400 mb-2">
-            Signed in as <span className="text-white font-medium">{user?.full_name || user?.email}</span>
-            <div className="mt-0.5 uppercase tracking-wider text-[10px] text-blue-400">
-              {user?.role?.replace(/_/g, ' ')}
+            Public Emergency Portal
+            <div className="mt-0.5 uppercase tracking-wider text-[10px] text-emerald-400">
+              Open Access · No Login Required
             </div>
           </div>
-          <button
-            type="button"
-            onClick={handleLogout}
+          <Link
+            to="/"
             className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition"
           >
-            <LogOut className="w-4 h-4" /> Sign Out
-          </button>
+            <Home className="w-4 h-4" /> Landing Home
+          </Link>
         </div>
       </aside>
     </div>

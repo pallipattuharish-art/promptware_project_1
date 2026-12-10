@@ -8,7 +8,7 @@ from app.agents.base import call_gemini_json, run_logged_agent
 from app.agents.orchestrator import execute_response_plan_workflow
 from app.agents.resource_agent import run_resource_agent
 from app.agents.route_agent import run_route_agent
-from app.core.security import AuthenticatedUser, get_client_ip, get_current_user, require_roles
+from app.core.security import AuthenticatedUser, get_client_ip, get_optional_user, require_roles
 from app.core.supabase_client import require_supabase
 from app.schemas.common import (
     AIAllocateRequest,
@@ -26,7 +26,7 @@ router = APIRouter(prefix="/ai", tags=["AI Multi-Agent System"])
 @router.post("/assess-emergency")
 async def assess_emergency(
     payload: AIAssessRequest,
-    user: AuthenticatedUser = Depends(get_current_user),
+    user: AuthenticatedUser = Depends(get_optional_user),
 ):
     sb = require_supabase()
     context = payload.model_dump(exclude_none=True)
@@ -53,7 +53,7 @@ async def assess_emergency(
 @router.post("/allocate-resources")
 async def allocate_resources(
     payload: AIAllocateRequest,
-    user: AuthenticatedUser = Depends(get_current_user),
+    user: AuthenticatedUser = Depends(get_optional_user),
 ):
     sb = require_supabase()
     em = sb.table("emergencies").select("*").eq("id", payload.emergency_id).limit(1).execute()
@@ -73,7 +73,7 @@ async def allocate_resources(
 @router.post("/optimize-route")
 async def optimize_route(
     payload: AIRouteRequest,
-    user: AuthenticatedUser = Depends(get_current_user),
+    user: AuthenticatedUser = Depends(get_optional_user),
 ):
     return await run_logged_agent(
         "Route Optimization Agent",
@@ -94,7 +94,7 @@ async def optimize_route(
 async def generate_response_plan(
     payload: AIPlanRequest,
     request: Request,
-    user: AuthenticatedUser = Depends(get_current_user),
+    user: AuthenticatedUser = Depends(get_optional_user),
 ):
     result = await execute_response_plan_workflow(payload.emergency_id, user.id)
     record_audit_log(
@@ -112,7 +112,7 @@ async def generate_response_plan(
 @router.post("/assistant")
 async def command_center_assistant(
     payload: AIAssistantRequest,
-    user: AuthenticatedUser = Depends(get_current_user),
+    user: AuthenticatedUser = Depends(get_optional_user),
 ):
     """Natural Language Command Center Assistant grounded strictly in live Supabase records."""
     sb = require_supabase()
@@ -144,7 +144,7 @@ async def command_center_assistant(
 
 
 @router.get("/recommendations")
-def list_recommendations(user: AuthenticatedUser = Depends(get_current_user)):
+def list_recommendations(user: AuthenticatedUser = Depends(get_optional_user)):
     sb = require_supabase()
     res = sb.table("ai_recommendations").select("*").order("created_at", desc=True).limit(30).execute()
     return {"items": res.data or []}

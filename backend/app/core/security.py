@@ -122,6 +122,25 @@ def get_current_user(
     )
 
 
+def get_optional_user(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+) -> AuthenticatedUser:
+    """
+    Return the authenticated user if a valid Bearer token is provided,
+    otherwise return an anonymous public operator context for open-access routes.
+    Privileged admin routes still enforce get_current_user + require_roles('admin').
+    """
+    if not credentials or not credentials.credentials:
+        return AuthenticatedUser(
+            id="00000000-0000-0000-0000-000000000000",
+            email="public-operator@local",
+            role="public_operator",
+            full_name="Public Operator",
+            is_active=True,
+        )
+    return get_current_user(credentials)
+
+
 def require_roles(*allowed_roles: str) -> Callable:
     """Dependency factory enforcing that the authenticated user holds one of allowed_roles."""
 

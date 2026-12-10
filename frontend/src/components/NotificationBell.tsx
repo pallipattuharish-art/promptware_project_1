@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Bell, Check } from 'lucide-react';
 import { api } from '../services/api';
-import { supabase } from '../services/supabase';
 import { NotificationItem } from '../types';
 
 export const NotificationBell: React.FC = () => {
@@ -13,27 +12,14 @@ export const NotificationBell: React.FC = () => {
       const res = await api.get('/notifications');
       setItems(res.data?.items || []);
     } catch {
-      // ignore if backend not running
+      // ignore when backend is unreachable or unauthenticated
     }
   };
 
   useEffect(() => {
     loadNotifications();
-    const sb = supabase;
-    if (!sb) return;
-    const channel = sb
-      .channel('notifications-realtime')
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'notifications' },
-        () => {
-          loadNotifications();
-        }
-      )
-      .subscribe();
-    return () => {
-      sb.removeChannel(channel);
-    };
+    const timer = window.setInterval(loadNotifications, 30000);
+    return () => window.clearInterval(timer);
   }, []);
 
   const markRead = async (id: string) => {
@@ -41,7 +27,7 @@ export const NotificationBell: React.FC = () => {
       await api.patch(`/notifications/${id}/read`);
       setItems((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
     } catch {
-      // ignore
+      setItems((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
     }
   };
 

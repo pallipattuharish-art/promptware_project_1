@@ -2,7 +2,7 @@
 
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from app.core.security import AuthenticatedUser, get_client_ip, get_current_user, require_roles
+from app.core.security import AuthenticatedUser, get_client_ip, get_optional_user, require_roles
 from app.core.supabase_client import require_supabase
 from app.schemas.common import RoleUpdate
 from app.services.audit_service import record_audit_log
@@ -14,7 +14,7 @@ router = APIRouter(prefix="/admin", tags=["Admin"])
 def get_analytics(
     start_date: Optional[str] = Query(default=None),
     end_date: Optional[str] = Query(default=None),
-    user: AuthenticatedUser = Depends(get_current_user),
+    user: AuthenticatedUser = Depends(get_optional_user),
 ):
     sb = require_supabase()
     em_query = sb.table("emergencies").select("*")
@@ -155,7 +155,7 @@ def list_audit_logs(
 def list_ai_runs(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=25, ge=1, le=100),
-    user: AuthenticatedUser = Depends(require_roles("admin", "emergency_responder", "logistics_coordinator")),
+    user: AuthenticatedUser = Depends(get_optional_user),
 ):
     sb = require_supabase()
     start = (page - 1) * page_size

@@ -7,7 +7,6 @@ import { DisasterMap, buildDirectionsUrl, ResponderLocationMarker } from '../com
 import { SkeletonCard } from '../components/SkeletonCard';
 import { StatusBadge } from '../components/StatusBadge';
 import { api, extractErrorMessage } from '../services/api';
-import { supabase } from '../services/supabase';
 import { Emergency, Shelter, Vehicle } from '../types';
 
 export const CommandCenterPage: React.FC = () => {
@@ -26,7 +25,6 @@ export const CommandCenterPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [autoRefresh, setAutoRefresh] = useState(false);
-  const [realtimeLive, setRealtimeLive] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<string>('');
   const [focusLocation, setFocusLocation] = useState<{ lat: number; lng: number; label?: string } | null>(null);
   const [showCreate, setShowCreate] = useState(false);
@@ -77,22 +75,6 @@ export const CommandCenterPage: React.FC = () => {
   useEffect(() => {
     loadAll();
   }, [severityFilter, startDate, endDate]);
-
-  useEffect(() => {
-    const sb = supabase;
-    if (!sb) return;
-    const channel = sb
-      .channel('command-center-realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'emergencies' }, () => loadAll())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'emergency_requests' }, () => loadAll())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'responder_locations' }, () => loadAll())
-      .subscribe((status) => {
-        setRealtimeLive(status === 'SUBSCRIBED');
-      });
-    return () => {
-      sb.removeChannel(channel);
-    };
-  }, []);
 
   const exportCSV = () => {
     const headers = ['ID', 'Title', 'Category', 'Region', 'Severity', 'Status', 'AffectedPeople', 'CreatedAt'];
@@ -168,7 +150,6 @@ export const CommandCenterPage: React.FC = () => {
           <h1 className="text-2xl font-bold text-[#101B2D]">Emergency Command Center</h1>
           <p className="text-sm text-slate-600">
             Live database-backed operational overview
-            {realtimeLive && <span className="ml-2 text-xs text-[#16A34A] font-semibold">· Realtime Connected</span>}
             {lastUpdated && <span className="ml-2 text-xs text-slate-400">· Updated {lastUpdated}</span>}
           </p>
         </div>

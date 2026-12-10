@@ -1,36 +1,44 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Activity, Bot, Boxes, Building2, ShieldAlert, Truck } from 'lucide-react';
+import { Activity, Bot, Boxes, Building2, Home, Settings, ShieldAlert, ShieldCheck, Truck } from 'lucide-react';
 import { DashboardLayout } from '../layouts/DashboardLayout';
-import { useAuth } from '../contexts/AuthContext';
 
 export const DashboardPage: React.FC = () => {
-  const { user } = useAuth();
-
   const cards = [
     {
+      title: 'Instant Safety Guide & AI Help',
+      desc: 'Access preloaded Flood, Earthquake, Cyclone, Landslide & Fire instructions in English and Telugu.',
+      to: '/safety-guide',
+      icon: ShieldCheck,
+      color: 'text-amber-700 bg-amber-50',
+    },
+    {
       title: 'Citizen SOS & Shelters',
-      desc: 'Submit emergency assistance requests, track response updates, and locate open shelters.',
+      desc: 'Submit emergency assistance requests, track response updates, and locate verified shelters.',
       to: '/citizen-sos',
       icon: ShieldAlert,
       color: 'text-[#DC2626] bg-red-50',
-      roles: ['citizen', 'emergency_responder', 'admin'],
+    },
+    {
+      title: 'Verified Shelters & Map',
+      desc: 'Explore verified shelter locations, open capacity, and live GPS directions.',
+      to: '/shelters',
+      icon: Home,
+      color: 'text-[#16A34A] bg-emerald-50',
     },
     {
       title: 'Emergency Command Center',
-      desc: 'Monitor active incidents, severity KPIs, disaster map, and analytics.',
+      desc: 'Monitor active incidents, severity KPIs, live disaster map, and exportable analytics.',
       to: '/command-center',
       icon: Activity,
       color: 'text-[#2563EB] bg-blue-50',
-      roles: ['emergency_responder', 'logistics_coordinator', 'admin'],
     },
     {
       title: 'AI Multi-Agent Hub',
-      desc: 'Run the 7-agent Gemini response workflow and review human-approval recommendations.',
+      desc: 'View the 7-agent Gemini pipeline status, recommendations, and Command Center assistant.',
       to: '/ai-agents',
       icon: Bot,
       color: 'text-purple-700 bg-purple-50',
-      roles: ['emergency_responder', 'logistics_coordinator', 'admin'],
     },
     {
       title: 'Resources & Inventory',
@@ -38,22 +46,27 @@ export const DashboardPage: React.FC = () => {
       to: '/resources',
       icon: Boxes,
       color: 'text-[#16A34A] bg-emerald-50',
-      roles: ['supplier', 'emergency_responder', 'logistics_coordinator', 'admin'],
     },
     {
       title: 'Supplier Portal',
-      desc: 'Manage supplier business details and accept or dispatch incoming supply orders.',
+      desc: 'View regional supplier profiles and relief supply orders.',
       to: '/suppliers',
       icon: Building2,
       color: 'text-amber-700 bg-amber-50',
-      roles: ['supplier', 'logistics_coordinator', 'admin'],
     },
     {
       title: 'Logistics & Fleet',
-      desc: 'Register vehicles, track deliveries, and evaluate alternative routes.',
+      desc: 'Track registered vehicles, deliveries, and evaluate alternative routes.',
       to: '/logistics',
       icon: Truck,
       color: 'text-[#101B2D] bg-slate-100',
+    },
+    {
+      title: 'Settings & Accessibility',
+      desc: 'Switch between English & Telugu, Light/Dark theme, font size, and reduced motion.',
+      to: '/settings',
+      icon: Settings,
+      color: 'text-slate-700 bg-slate-100',
     },
   ];
 
@@ -61,10 +74,10 @@ export const DashboardPage: React.FC = () => {
     <DashboardLayout>
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-[#101B2D]">
-          Welcome, {user?.full_name || user?.email}
+          Emergency Management Operations Hub
         </h1>
         <p className="text-sm text-slate-600 mt-1">
-          Role: <span className="font-semibold capitalize">{user?.role.replace(/_/g, ' ')}</span>
+          Open-access disaster response, safety guidance, and supply chain coordination.
         </p>
       </div>
 

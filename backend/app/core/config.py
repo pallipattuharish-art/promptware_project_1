@@ -49,21 +49,28 @@ class Settings(BaseSettings):
                 origins.append(cleaned)
         return origins
 
+    @staticmethod
+    def _is_real_secret(val: str) -> bool:
+        cleaned = (val or "").strip()
+        return bool(cleaned and not cleaned.startswith("your-"))
+
     @property
     def supabase_configured(self) -> bool:
-        return bool(self.SUPABASE_URL and self.SUPABASE_SERVICE_ROLE_KEY)
+        return self._is_real_secret(self.SUPABASE_URL) and self._is_real_secret(
+            self.SUPABASE_SERVICE_ROLE_KEY
+        )
 
     @property
     def gemini_configured(self) -> bool:
-        return bool(self.GEMINI_API_KEY)
+        return self._is_real_secret(self.GEMINI_API_KEY)
 
     @property
     def maps_configured(self) -> bool:
-        return bool(self.GOOGLE_MAPS_API_KEY)
+        return self._is_real_secret(self.GOOGLE_MAPS_API_KEY)
 
     @property
     def weather_configured(self) -> bool:
-        return bool(self.WEATHER_API_KEY)
+        return self._is_real_secret(self.WEATHER_API_KEY)
 
 
 @lru_cache
