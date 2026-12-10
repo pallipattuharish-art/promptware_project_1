@@ -51,3 +51,17 @@ def test_responder_accept_blocks_citizen():
         assert resp.status_code == 403
     finally:
         app.dependency_overrides.clear()
+
+
+def test_responder_location_blocks_citizen():
+    app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(
+        id="citizen-1", email="citizen@example.com", role="citizen"
+    )
+    try:
+        resp = client.post(
+            "/api/logistics/responder-location",
+            json={"latitude": 16.5, "longitude": 80.6},
+        )
+        assert resp.status_code == 403
+    finally:
+        app.dependency_overrides.clear()

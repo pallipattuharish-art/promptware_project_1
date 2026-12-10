@@ -737,3 +737,23 @@ CREATE POLICY "weather_alerts_staff_write" ON public.weather_alerts FOR ALL USIN
 CREATE POLICY "user_settings_own" ON public.user_settings FOR ALL USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
 CREATE POLICY "ai_conversations_own" ON public.ai_conversations FOR SELECT USING (user_id = auth.uid() OR public.current_user_role() = 'admin');
 CREATE POLICY "ai_conversations_insert" ON public.ai_conversations FOR INSERT WITH CHECK (user_id IS NULL OR user_id = auth.uid());
+
+
+-- ============================================================================
+-- 21. RESPONDER LOCATIONS & REDUCED MOTION
+-- ============================================================================
+ALTER TABLE public.user_settings
+    ADD COLUMN IF NOT EXISTS reduced_motion BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE TABLE IF NOT EXISTS public.responder_locations (
+    responder_id UUID PRIMARY KEY REFERENCES public.profiles(id) ON DELETE CASCADE,
+    latitude DOUBLE PRECISION NOT NULL,
+    longitude DOUBLE PRECISION NOT NULL,
+    accuracy_meters DOUBLE PRECISION,
+    is_sharing BOOLEAN NOT NULL DEFAULT TRUE,
+    recorded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.responder_locations ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "responder_locations_staff_read" ON public.responder_locations FOR SELECT USING (public.current_user_role() IN ('emergency_responder', 'logistics_coordinator', 'admin'));
+CREATE POLICY "responder_locations_own_write" ON public.responder_locations FOR ALL USING (responder_id = auth.uid() AND public.current_user_role() IN ('emergency_responder', 'logistics_coordinator', 'admin')) WITH CHECK (responder_id = auth.uid() AND public.current_user_role() IN ('emergency_responder', 'logistics_coordinator', 'admin'));

@@ -13,10 +13,21 @@ interface Recommendation {
   created_at: string;
 }
 
+const SEVEN_AGENTS = [
+  'Weather Monitoring Agent',
+  'Emergency Assessment Agent',
+  'Resource Allocation Agent',
+  'Route Optimization Agent',
+  'Supplier Coordination Agent',
+  'Logistics Monitoring Agent',
+  'Emergency Coordination Agent',
+];
+
 export const AIAgentsPage: React.FC = () => {
   const [emergencies, setEmergencies] = useState<Emergency[]>([]);
   const [selectedId, setSelectedId] = useState('');
   const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
+  const [aiRuns, setAiRuns] = useState<any[]>([]);
   const [planResult, setPlanResult] = useState<any>(null);
   const [assistantQuery, setAssistantQuery] = useState('');
   const [assistantReply, setAssistantReply] = useState<any>(null);
@@ -25,14 +36,16 @@ export const AIAgentsPage: React.FC = () => {
 
   const loadData = async () => {
     try {
-      const [emRes, recRes] = await Promise.all([
+      const [emRes, recRes, runsRes] = await Promise.all([
         api.get('/emergencies'),
         api.get('/ai/recommendations'),
+        api.get('/admin/ai-runs').catch(() => ({ data: { items: [] } })),
       ]);
       const list = emRes.data?.items || [];
       setEmergencies(list);
       if (list.length && !selectedId) setSelectedId(list[0].id);
       setRecommendations(recRes.data?.items || []);
+      setAiRuns(runsRes.data?.items || []);
     } catch {
       // ignore
     }
@@ -95,6 +108,36 @@ export const AIAgentsPage: React.FC = () => {
       </div>
 
       {error && <div className="mb-4 p-3 rounded-lg bg-red-50 text-xs text-[#DC2626]">{error}</div>}
+
+      {/* 7-Agent Real Execution Pipeline */}
+      <div className="bg-white rounded-xl border border-slate-200 p-5 mb-6">
+        <h2 className="font-semibold text-base mb-3">7-Agent Execution Status (Real Backend Records)</h2>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {SEVEN_AGENTS.map((agentName, idx) => {
+            const latest = aiRuns.find((r) => r.agent_name === agentName);
+            return (
+              <div key={agentName} className="p-3.5 rounded-xl bg-[#F5F7FA] border border-slate-200 text-xs space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-[#2563EB]">#{idx + 1}</span>
+                  <StatusBadge value={latest ? latest.status : 'not_run'} />
+                </div>
+                <p className="font-semibold text-[#101B2D]">{agentName}</p>
+                <p className="text-slate-500">
+                  Last Run: {latest ? new Date(latest.created_at).toLocaleTimeString() : 'Never'}
+                </p>
+                <p className="text-slate-500">
+                  Duration: {latest?.duration_ms != null ? `${latest.duration_ms} ms` : '—'}
+                </p>
+                {latest?.error_message && (
+                  <p className="text-[#DC2626] truncate" title={latest.error_message}>
+                    Error: {latest.error_message}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
 
       <div className="grid lg:grid-cols-2 gap-6 mb-6">
         {/* Run 7-Agent Orchestrator */}

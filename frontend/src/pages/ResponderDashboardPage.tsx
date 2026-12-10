@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Navigation, RefreshCw, ShieldCheck } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { CheckCircle2, Crosshair, Navigation, RefreshCw, ShieldCheck } from 'lucide-react';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { StatusBadge } from '../components/StatusBadge';
 import { buildDirectionsUrl } from '../components/DisasterMap';
@@ -10,6 +10,9 @@ export const ResponderDashboardPage: React.FC = () => {
   const [requests, setRequests] = useState<Array<EmergencyRequest & { assigned_responder_id?: string; latitude?: number; longitude?: number }>>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [sharingLocation, setSharingLocation] = useState(false);
+  const [gpsStatus, setGpsStatus] = useState('');
+  const watchRef = useRef<number | null>(null);
 
   const loadRequests = async () => {
     setLoading(true);
@@ -26,7 +29,51 @@ export const ResponderDashboardPage: React.FC = () => {
 
   useEffect(() => {
     loadRequests();
+    return () => {
+      if (watchRef.current !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(watchRef.current);
+      }
+    };
   }, []);
+
+  const toggleAuthorisedLocation = async () => {
+    setError('');
+    if (sharingLocation) {
+      if (watchRef.current !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(watchRef.current);
+      }
+      watchRef.current = null;
+      setSharingLocation(false);
+      setGpsStatus('Location sharing stopped.');
+      await api.post('/logistics/responder-location/stop').catch(() => undefined);
+      return;
+    }
+
+    if (!navigator.geolocation) {
+      setError('Geolocation is not supported by your browser.');
+      return;
+    }
+
+    setSharingLocation(true);
+    watchRef.current = navigator.geolocation.watchPosition(
+      async (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const acc = Math.round(pos.coords.accuracy);
+        try {
+          await api.post('/logistics/responder-location', { latitude: lat, longitude: lng });
+          setGpsStatus(`Sharing live GPS: ${lat.toFixed(5)}, ${lng.toFixed(5)} (±${acc}m) · Updated ${new Date().toLocaleTimeString()}`);
+        } catch (err) {
+          setGpsStatus(`GPS acquired (${lat.toFixed(4)}, ${lng.toFixed(4)}), backend sync pending: ${extractErrorMessage(err)}`);
+        }
+      },
+      (err) => {
+        setError(err.message || 'Location permission denied.');
+        setSharingLocation(false);
+      },
+      { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
+    );
+  };
 
   const acceptAssignment = async (id: string) => {
     try {
@@ -59,14 +106,34 @@ export const ResponderDashboardPage: React.FC = () => {
             Accept authorized SOS assignments, review affected locations, and update rescue progress.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={loadRequests}
-          className="px-3.5 py-2 rounded-lg bg-white border border-slate-300 text-sm font-medium flex items-center gap-1.5"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleAuthorisedLocation}
+            className={`px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-1.5 transition ${
+              sharingLocation
+                ? 'bg-[#16A34A] text-white'
+                : 'bg-[#101B2D] text-white hover:bg-slate-800'
+            }`}
+          >
+            <Crosshair className={`w-4 h-4 ${sharingLocation ? 'animate-pulse' : ''}`} />
+            {sharingLocation ? 'Stop Location Sharing' : 'Start Live GPS Share'}
+          </button>
+          <button
+            type="button"
+            onClick={loadRequests}
+            className="px-3.5 py-2 rounded-lg bg-white border border-slate-300 text-sm font-medium flex items-center gap-1.5"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+          </button>
+        </div>
       </div>
+
+      {gpsStatus && (
+        <div className="mb-4 p-3 rounded-lg bg-blue-50 border border-blue-200 text-xs text-[#2563EB] font-medium">
+          {gpsStatus}
+        </div>
+      )}
 
       {error && <div className="mb-4 p-3 rounded-lg bg-red-50 text-xs text-[#DC2626]">{error}</div>}
 

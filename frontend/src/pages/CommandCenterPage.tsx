@@ -1,23 +1,32 @@
 import React, { useEffect, useState } from 'react';
-import { RefreshCw, Plus, Search, Navigation, MapPin } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { motion } from 'framer-motion';
+import { Download, RefreshCw, Plus, Search, Navigation, MapPin } from 'lucide-react';
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { DashboardLayout } from '../layouts/DashboardLayout';
-import { DisasterMap, buildDirectionsUrl } from '../components/DisasterMap';
+import { DisasterMap, buildDirectionsUrl, ResponderLocationMarker } from '../components/DisasterMap';
+import { SkeletonCard } from '../components/SkeletonCard';
 import { StatusBadge } from '../components/StatusBadge';
 import { api, extractErrorMessage } from '../services/api';
+import { supabase } from '../services/supabase';
 import { Emergency, Shelter, Vehicle } from '../types';
 
 export const CommandCenterPage: React.FC = () => {
   const [kpis, setKpis] = useState<Record<string, number>>({});
   const [chartData, setChartData] = useState<Array<{ name: string; value: number }>>([]);
+  const [regionData, setRegionData] = useState<Array<{ name: string; value: number }>>([]);
+  const [dailyData, setDailyData] = useState<Array<{ date: string; count: number }>>([]);
   const [emergencies, setEmergencies] = useState<Emergency[]>([]);
   const [shelters, setShelters] = useState<Shelter[]>([]);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [responders, setResponders] = useState<ResponderLocationMarker[]>([]);
   const [search, setSearch] = useState('');
   const [severityFilter, setSeverityFilter] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [autoRefresh, setAutoRefresh] = useState(false);
+  const [realtimeLive, setRealtimeLive] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<string>('');
   const [focusLocation, setFocusLocation] = useState<{ lat: number; lng: number; label?: string } | null>(null);
   const [showCreate, setShowCreate] = useState(false);
@@ -32,8 +41,13 @@ export const CommandCenterPage: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const [analyticsRes, emRes, shRes, vRes] = await Promise.all([
-        api.get('/admin/analytics'),
+      const [analyticsRes, emRes, shRes, vRes, respRes] = await Promise.all([
+        api.get('/admin/analytics', {
+          params: {
+            start_date: startDate || undefined,
+            end_date: endDate || undefined,
+          },
+        }),
         api.get('/emergencies', {
           params: {
             search: search || undefined,
@@ -42,12 +56,16 @@ export const CommandCenterPage: React.FC = () => {
         }),
         api.get('/emergencies/shelters'),
         api.get('/vehicles'),
+        api.get('/logistics/responder-locations').catch(() => ({ data: { items: [] } })),
       ]);
       setKpis(analyticsRes.data?.kpis || {});
       setChartData(analyticsRes.data?.emergencies_by_category || []);
+      setRegionData(analyticsRes.data?.emergencies_by_region || []);
+      setDailyData(analyticsRes.data?.daily_incidents || []);
       setEmergencies(emRes.data?.items || []);
       setShelters(shRes.data?.items || []);
       setVehicles(vRes.data?.items || []);
+      setResponders(respRes.data?.items || []);
       setLastUpdated(new Date().toLocaleTimeString());
     } catch (err) {
       setError(extractErrorMessage(err));
@@ -58,7 +76,45 @@ export const CommandCenterPage: React.FC = () => {
 
   useEffect(() => {
     loadAll();
-  }, [severityFilter]);
+  }, [severityFilter, startDate, endDate]);
+
+  useEffect(() => {
+    const sb = supabase;
+    if (!sb) return;
+    const channel = sb
+      .channel('command-center-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'emergencies' }, () => loadAll())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'emergency_requests' }, () => loadAll())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'responder_locations' }, () => loadAll())
+      .subscribe((status) => {
+        setRealtimeLive(status === 'SUBSCRIBED');
+      });
+    return () => {
+      sb.removeChannel(channel);
+    };
+  }, []);
+
+  const exportCSV = () => {
+    const headers = ['ID', 'Title', 'Category', 'Region', 'Severity', 'Status', 'AffectedPeople', 'CreatedAt'];
+    const rows = emergencies.map((e) => [
+      e.id,
+      `"${(e.title || '').replace(/"/g, '""')}"`,
+      e.category,
+      `"${(e.region || '').replace(/"/g, '""')}"`,
+      e.severity,
+      e.status,
+      e.affected_people,
+      e.created_at,
+    ]);
+    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `emergencies-report-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   useEffect(() => {
     if (!autoRefresh) return;
@@ -112,10 +168,32 @@ export const CommandCenterPage: React.FC = () => {
           <h1 className="text-2xl font-bold text-[#101B2D]">Emergency Command Center</h1>
           <p className="text-sm text-slate-600">
             Live database-backed operational overview
+            {realtimeLive && <span className="ml-2 text-xs text-[#16A34A] font-semibold">· Realtime Connected</span>}
             {lastUpdated && <span className="ml-2 text-xs text-slate-400">· Updated {lastUpdated}</span>}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            aria-label="Analytics start date"
+            className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
+          />
+          <input
+            type="date"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+            aria-label="Analytics end date"
+            className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
+          />
+          <button
+            type="button"
+            onClick={exportCSV}
+            className="px-3 py-2 rounded-lg bg-white border border-slate-300 text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-50"
+          >
+            <Download className="w-3.5 h-3.5" /> Export CSV
+          </button>
           <button
             type="button"
             onClick={() => setAutoRefresh((v) => !v)}
@@ -148,12 +226,20 @@ export const CommandCenterPage: React.FC = () => {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
-        {kpiCards.map((k) => (
-          <div key={k.label} className="bg-white rounded-xl border border-slate-200 p-4">
-            <p className="text-xs text-slate-500">{k.label}</p>
-            <p className={`text-2xl font-bold mt-1 ${k.color}`}>{loading ? '...' : k.value}</p>
-          </div>
-        ))}
+        {loading
+          ? Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} lines={1} />)
+          : kpiCards.map((k, idx) => (
+              <motion.div
+                key={k.label}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: idx * 0.04 }}
+                className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm"
+              >
+                <p className="text-xs text-slate-500">{k.label}</p>
+                <p className={`text-2xl font-bold mt-1 ${k.color}`}>{k.value}</p>
+              </motion.div>
+            ))}
       </div>
 
       {showCreate && (
@@ -179,26 +265,46 @@ export const CommandCenterPage: React.FC = () => {
         </form>
       )}
 
-      {/* Map + Chart */}
+      {/* Map + Charts */}
       <div className="grid lg:grid-cols-3 gap-6 mb-6">
         <div className="lg:col-span-2">
-          <DisasterMap emergencies={emergencies} shelters={shelters} vehicles={vehicles} focusLocation={focusLocation} />
+          <DisasterMap emergencies={emergencies} shelters={shelters} vehicles={vehicles} responders={responders} focusLocation={focusLocation} />
         </div>
-        <div className="bg-white rounded-xl border border-slate-200 p-5">
-          <h3 className="font-semibold text-[#101B2D] mb-4">Incidents by Category</h3>
-          <div className="h-64">
-            {chartData.length === 0 ? (
-              <p className="text-xs text-slate-500">No incident data to chart yet.</p>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData}>
-                  <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                  <Tooltip />
-                  <Bar dataKey="value" fill="#2563EB" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
+        <div className="space-y-6">
+          <div className="bg-white rounded-xl border border-slate-200 p-5">
+            <h3 className="font-semibold text-[#101B2D] mb-3">Incidents by Category</h3>
+            <div className="h-44">
+              {chartData.length === 0 ? (
+                <p className="text-xs text-slate-500">No incident data to chart yet.</p>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartData}>
+                    <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 10 }} />
+                    <Tooltip />
+                    <Bar dataKey="value" fill="#2563EB" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 p-5">
+            <h3 className="font-semibold text-[#101B2D] mb-3">Daily Incident Trend ({regionData.length} regions)</h3>
+            <div className="h-40">
+              {dailyData.length === 0 ? (
+                <p className="text-xs text-slate-500">No daily trend data yet.</p>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={dailyData}>
+                    <XAxis dataKey="date" tick={{ fontSize: 10 }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 10 }} />
+                    <Tooltip />
+                    <Line type="monotone" dataKey="count" stroke="#DC2626" strokeWidth={2} />
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
+            </div>
           </div>
         </div>
       </div>

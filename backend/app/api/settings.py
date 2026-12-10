@@ -14,6 +14,7 @@ class UserSettingsUpdate(BaseModel):
     preferred_language: Optional[Literal["en", "te"]] = None
     font_size: Optional[Literal["normal", "large"]] = None
     high_contrast: Optional[bool] = None
+    reduced_motion: Optional[bool] = None
     theme: Optional[Literal["light", "dark"]] = None
     notify_emergency_alerts: Optional[bool] = None
     notify_weather_alerts: Optional[bool] = None
@@ -29,6 +30,7 @@ DEFAULT_SETTINGS = {
     "preferred_language": "en",
     "font_size": "normal",
     "high_contrast": False,
+    "reduced_motion": False,
     "theme": "light",
     "notify_emergency_alerts": True,
     "notify_weather_alerts": True,

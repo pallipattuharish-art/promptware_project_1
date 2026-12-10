@@ -219,6 +219,14 @@ export const SettingsPage: React.FC = () => {
                 onChange={(e) => toggleSetting('high_contrast', e.target.checked)}
               />
             </label>
+            <label className="flex items-center justify-between p-3 rounded-lg bg-[#F5F7FA] border">
+              <span>Reduced Motion (Disable Animations)</span>
+              <input
+                type="checkbox"
+                checked={settings.reduced_motion}
+                onChange={(e) => toggleSetting('reduced_motion', e.target.checked)}
+              />
+            </label>
           </div>
         )}
       </div>

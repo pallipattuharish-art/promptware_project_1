@@ -7,6 +7,7 @@ export interface UserSettingsState {
   preferred_language: SupportedLanguage;
   font_size: 'normal' | 'large';
   high_contrast: boolean;
+  reduced_motion: boolean;
   theme: 'light' | 'dark';
   notify_emergency_alerts: boolean;
   notify_weather_alerts: boolean;
@@ -23,6 +24,7 @@ const DEFAULT_SETTINGS: UserSettingsState = {
   preferred_language: 'en',
   font_size: 'normal',
   high_contrast: false,
+  reduced_motion: false,
   theme: 'light',
   notify_emergency_alerts: true,
   notify_weather_alerts: true,

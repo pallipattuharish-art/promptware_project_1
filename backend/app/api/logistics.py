@@ -191,3 +191,65 @@ async def calculate_routes(
         dest_lng=payload.dest_lng,
         avoid_tolls=payload.avoid_tolls,
     )
+
+
+@router.get("/logistics/responder-locations")
+def list_responder_locations(
+    user: AuthenticatedUser = Depends(
+        require_roles("emergency_responder", "logistics_coordinator", "admin")
+    ),
+):
+    """Return authorized responder locations with stale detection (>10 minutes)."""
+    sb = require_supabase()
+    res = (
+        sb.table("responder_locations")
+        .select("*, profiles(full_name, email, role)")
+        .eq("is_sharing", True)
+        .execute()
+    )
+    now = datetime.now(timezone.utc)
+    items = []
+    for row in res.data or []:
+        rec_at = row.get("recorded_at")
+        is_stale = True
+        if rec_at:
+            try:
+                dt = datetime.fromisoformat(str(rec_at).replace("Z", "+00:00"))
+                is_stale = (now - dt).total_seconds() > 600
+            except Exception:
+                is_stale = True
+        row["is_stale"] = is_stale
+        items.append(row)
+    return {"items": items}
+
+
+@router.post("/logistics/responder-location")
+def update_responder_location(
+    payload: DeliveryLocationUpdate,
+    user: AuthenticatedUser = Depends(
+        require_roles("emergency_responder", "logistics_coordinator", "admin")
+    ),
+):
+    """Persist authorized responder GPS coordinates in Supabase (never fabricated)."""
+    sb = require_supabase()
+    now_iso = datetime.now(timezone.utc).isoformat()
+    record = {
+        "responder_id": user.id,
+        "latitude": payload.latitude,
+        "longitude": payload.longitude,
+        "is_sharing": True,
+        "recorded_at": now_iso,
+    }
+    res = sb.table("responder_locations").upsert(record, on_conflict="responder_id").execute()
+    return {"item": (res.data or [record])[0], "recorded_at": now_iso}
+
+
+@router.post("/logistics/responder-location/stop")
+def stop_responder_location(
+    user: AuthenticatedUser = Depends(
+        require_roles("emergency_responder", "logistics_coordinator", "admin")
+    ),
+):
+    sb = require_supabase()
+    sb.table("responder_locations").update({"is_sharing": False}).eq("responder_id", user.id).execute()
+    return {"is_sharing": False}

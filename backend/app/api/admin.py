@@ -11,14 +11,24 @@ router = APIRouter(prefix="/admin", tags=["Admin"])
 
 
 @router.get("/analytics")
-def get_analytics(user: AuthenticatedUser = Depends(get_current_user)):
+def get_analytics(
+    start_date: Optional[str] = Query(default=None),
+    end_date: Optional[str] = Query(default=None),
+    user: AuthenticatedUser = Depends(get_current_user),
+):
     sb = require_supabase()
-    emergencies = sb.table("emergencies").select("*").execute().data or []
+    em_query = sb.table("emergencies").select("*")
+    if start_date:
+        em_query = em_query.gte("created_at", start_date)
+    if end_date:
+        em_query = em_query.lte("created_at", f"{end_date}T23:59:59Z")
+    emergencies = em_query.execute().data or []
+
     requests = sb.table("emergency_requests").select("id, status, urgency").execute().data or []
     resources = sb.table("resources").select("quantity, reserved_quantity, reorder_threshold, category").execute().data or []
     orders = sb.table("supply_orders").select("id, status, total_amount").execute().data or []
     vehicles = sb.table("vehicles").select("id, status").execute().data or []
-    deliveries = sb.table("deliveries").select("id, status").execute().data or []
+    deliveries = sb.table("deliveries").select("id, status, created_at").execute().data or []
 
     active_emergencies = [e for e in emergencies if e.get("status") == "active"]
     people_requiring_assistance = sum(e.get("affected_people", 0) for e in active_emergencies)
@@ -33,6 +43,13 @@ def get_analytics(user: AuthenticatedUser = Depends(get_current_user)):
     active_vehicles = sum(1 for v in vehicles if v.get("status") in ("assigned", "in_transit"))
     successful_deliveries = sum(1 for d in deliveries if d.get("status") == "delivered")
 
+    daily_counts: dict = {}
+    for e in emergencies:
+        day = str(e.get("created_at", ""))[:10]
+        if day:
+            daily_counts[day] = daily_counts.get(day, 0) + 1
+    daily_incidents = [{"date": k, "count": v} for k, v in sorted(daily_counts.items())]
+
     return {
         "kpis": {
             "active_emergencies": len(active_emergencies),
@@ -45,7 +62,11 @@ def get_analytics(user: AuthenticatedUser = Depends(get_current_user)):
             "pending_sos_requests": sum(1 for r in requests if r.get("status") in ("Submitted", "Under Review")),
         },
         "emergencies_by_category": _group_count(emergencies, "category"),
+        "emergencies_by_region": _group_count(emergencies, "region"),
+        "daily_incidents": daily_incidents,
         "resources_by_category": _group_sum(resources, "category", "quantity"),
+        "deliveries_by_status": _group_count(deliveries, "status"),
+        "orders_by_status": _group_count(orders, "status"),
     }
 
 
