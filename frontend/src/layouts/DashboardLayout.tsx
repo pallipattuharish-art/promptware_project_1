@@ -48,10 +48,63 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
 
   return (
     <div className="min-h-screen flex bg-[#F5F7FA]">
-      {/* Sidebar */}
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="h-16 bg-white border-b border-slate-200 px-4 lg:px-8 flex items-center justify-between">
+          <div className="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1 rounded-full">
+            Decision-Support Platform — Simulated demo records are visibly tagged [SIMULATED]
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setLanguage(language === 'en' ? 'te' : 'en')}
+              className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold flex items-center gap-1 hover:bg-slate-50"
+            >
+              <Globe className="w-3.5 h-3.5 text-[#2563EB]" />
+              {language === 'en' ? 'తెలుగు' : 'EN'}
+            </button>
+            <NotificationBell />
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+              aria-label="Open menu"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 p-4 pb-20 lg:pb-8 lg:p-8 max-w-7xl w-full mx-auto">{children}</main>
+
+        {/* Mobile Bottom Navigation */}
+        <nav
+          aria-label="Mobile Navigation"
+          className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 flex items-center justify-around py-2 px-2"
+        >
+          <Link to="/safety-guide" className="flex flex-col items-center text-[11px] font-medium text-slate-600">
+            <ShieldCheck className="w-5 h-5 text-[#2563EB]" />
+            Safety
+          </Link>
+          <Link to="/citizen-sos" className="flex flex-col items-center text-[11px] font-bold text-[#DC2626]">
+            <ShieldAlert className="w-5 h-5 text-[#DC2626]" />
+            SOS
+          </Link>
+          <Link to="/dashboard" className="flex flex-col items-center text-[11px] font-medium text-slate-600">
+            <LayoutDashboard className="w-5 h-5" />
+            Home
+          </Link>
+          <Link to="/settings" className="flex flex-col items-center text-[11px] font-medium text-slate-600">
+            <Settings className="w-5 h-5" />
+            Settings
+          </Link>
+        </nav>
+      </div>
+
+      {/* Right-Side Sidebar Navbar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 bg-[#101B2D] text-white transform transition-transform lg:translate-x-0 lg:static ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        className={`fixed inset-y-0 right-0 z-40 w-64 bg-[#101B2D] text-white border-l border-slate-800 transform transition-transform lg:translate-x-0 lg:static ${
+          sidebarOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
         <div className="h-16 px-5 flex items-center justify-between border-b border-slate-800">
@@ -107,59 +160,6 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
           </button>
         </div>
       </aside>
-
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-white border-b border-slate-200 px-4 lg:px-8 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => setSidebarOpen(true)}
-            className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
-            aria-label="Open menu"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-          <div className="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1 rounded-full">
-            Decision-Support Platform — Simulated demo records are visibly tagged [SIMULATED]
-          </div>
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setLanguage(language === 'en' ? 'te' : 'en')}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold flex items-center gap-1 hover:bg-slate-50"
-            >
-              <Globe className="w-3.5 h-3.5 text-[#2563EB]" />
-              {language === 'en' ? 'తెలుగు' : 'EN'}
-            </button>
-            <NotificationBell />
-          </div>
-        </header>
-
-        <main className="flex-1 p-4 pb-20 lg:pb-8 lg:p-8 max-w-7xl w-full mx-auto">{children}</main>
-
-        {/* Mobile Bottom Navigation */}
-        <nav
-          aria-label="Mobile Navigation"
-          className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 flex items-center justify-around py-2 px-2"
-        >
-          <Link to="/safety-guide" className="flex flex-col items-center text-[11px] font-medium text-slate-600">
-            <ShieldCheck className="w-5 h-5 text-[#2563EB]" />
-            Safety
-          </Link>
-          <Link to="/citizen-sos" className="flex flex-col items-center text-[11px] font-bold text-[#DC2626]">
-            <ShieldAlert className="w-5 h-5 text-[#DC2626]" />
-            SOS
-          </Link>
-          <Link to="/dashboard" className="flex flex-col items-center text-[11px] font-medium text-slate-600">
-            <LayoutDashboard className="w-5 h-5" />
-            Home
-          </Link>
-          <Link to="/settings" className="flex flex-col items-center text-[11px] font-medium text-slate-600">
-            <Settings className="w-5 h-5" />
-            Settings
-          </Link>
-        </nav>
-      </div>
     </div>
   );
 };
