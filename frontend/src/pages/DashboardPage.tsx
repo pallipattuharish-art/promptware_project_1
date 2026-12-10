@@ -54,9 +54,8 @@ export const DashboardPage: React.FC = () => {
       to: '/logistics',
       icon: Truck,
       color: 'text-[#101B2D] bg-slate-100',
-      roles: ['logistics_coordinator', 'emergency_responder', 'admin'],
     },
-  ].filter((c) => !user || c.roles.includes(user.role));
+  ];
 
   return (
     <DashboardLayout>

@@ -35,54 +35,12 @@ export const App: React.FC = () => {
 
             <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
             <Route path="/citizen-sos" element={<ProtectedRoute><CitizenSOSPage /></ProtectedRoute>} />
-            <Route
-              path="/responder"
-              element={
-                <ProtectedRoute allowedRoles={['emergency_responder', 'admin']}>
-                  <ResponderDashboardPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/command-center"
-              element={
-                <ProtectedRoute allowedRoles={['emergency_responder', 'logistics_coordinator', 'admin']}>
-                  <CommandCenterPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/ai-agents"
-              element={
-                <ProtectedRoute allowedRoles={['emergency_responder', 'logistics_coordinator', 'admin']}>
-                  <AIAgentsPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/resources"
-              element={
-                <ProtectedRoute allowedRoles={['supplier', 'emergency_responder', 'logistics_coordinator', 'admin']}>
-                  <ResourcesPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/suppliers"
-              element={
-                <ProtectedRoute allowedRoles={['supplier', 'logistics_coordinator', 'admin']}>
-                  <SuppliersPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/logistics"
-              element={
-                <ProtectedRoute allowedRoles={['logistics_coordinator', 'emergency_responder', 'admin']}>
-                  <LogisticsPage />
-                </ProtectedRoute>
-              }
-            />
+            <Route path="/responder" element={<ProtectedRoute><ResponderDashboardPage /></ProtectedRoute>} />
+            <Route path="/command-center" element={<ProtectedRoute><CommandCenterPage /></ProtectedRoute>} />
+            <Route path="/ai-agents" element={<ProtectedRoute><AIAgentsPage /></ProtectedRoute>} />
+            <Route path="/resources" element={<ProtectedRoute><ResourcesPage /></ProtectedRoute>} />
+            <Route path="/suppliers" element={<ProtectedRoute><SuppliersPage /></ProtectedRoute>} />
+            <Route path="/logistics" element={<ProtectedRoute><LogisticsPage /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
             <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
             <Route path="*" element={<Navigate to="/" replace />} />

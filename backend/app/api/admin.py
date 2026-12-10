@@ -2,7 +2,7 @@
 
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from app.core.security import AuthenticatedUser, get_client_ip, require_roles
+from app.core.security import AuthenticatedUser, get_client_ip, get_current_user, require_roles
 from app.core.supabase_client import require_supabase
 from app.schemas.common import RoleUpdate
 from app.services.audit_service import record_audit_log
@@ -11,11 +11,7 @@ router = APIRouter(prefix="/admin", tags=["Admin"])
 
 
 @router.get("/analytics")
-def get_analytics(
-    user: AuthenticatedUser = Depends(
-        require_roles("admin", "emergency_responder", "logistics_coordinator")
-    ),
-):
+def get_analytics(user: AuthenticatedUser = Depends(get_current_user)):
     sb = require_supabase()
     emergencies = sb.table("emergencies").select("*").execute().data or []
     requests = sb.table("emergency_requests").select("id, status, urgency").execute().data or []

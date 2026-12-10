@@ -28,18 +28,18 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const navItems = [
-    { to: '/dashboard', label: 'Overview', icon: LayoutDashboard, roles: ['citizen', 'emergency_responder', 'supplier', 'logistics_coordinator', 'admin'] },
-    { to: '/safety-guide', label: 'Safety Guide & AI', icon: ShieldCheck, roles: ['citizen', 'emergency_responder', 'supplier', 'logistics_coordinator', 'admin'] },
-    { to: '/citizen-sos', label: 'Citizen SOS & Shelters', icon: ShieldAlert, roles: ['citizen', 'emergency_responder', 'admin'] },
-    { to: '/responder', label: 'Responder Ops', icon: ShieldCheck, roles: ['emergency_responder', 'admin'] },
-    { to: '/command-center', label: 'Command Center', icon: Activity, roles: ['emergency_responder', 'logistics_coordinator', 'admin'] },
-    { to: '/ai-agents', label: 'AI Multi-Agent Hub', icon: Bot, roles: ['emergency_responder', 'logistics_coordinator', 'admin'] },
-    { to: '/resources', label: 'Resources & Inventory', icon: Boxes, roles: ['supplier', 'emergency_responder', 'logistics_coordinator', 'admin'] },
-    { to: '/suppliers', label: 'Supplier Portal', icon: Building2, roles: ['supplier', 'logistics_coordinator', 'admin'] },
-    { to: '/logistics', label: 'Logistics & Fleet', icon: Truck, roles: ['logistics_coordinator', 'emergency_responder', 'admin'] },
-    { to: '/settings', label: 'Settings & Language', icon: Settings, roles: ['citizen', 'emergency_responder', 'supplier', 'logistics_coordinator', 'admin'] },
-    { to: '/profile', label: 'My Profile', icon: UserCircle, roles: ['citizen', 'emergency_responder', 'supplier', 'logistics_coordinator', 'admin'] },
-  ].filter((item) => !user || item.roles.includes(user.role));
+    { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+    { to: '/safety-guide', label: 'Safety Guide & AI', icon: ShieldCheck },
+    { to: '/citizen-sos', label: 'Citizen SOS & Shelters', icon: ShieldAlert },
+    { to: '/responder', label: 'Responder Ops', icon: ShieldCheck },
+    { to: '/command-center', label: 'Command Center', icon: Activity },
+    { to: '/ai-agents', label: 'AI Multi-Agent Hub', icon: Bot },
+    { to: '/resources', label: 'Resources & Inventory', icon: Boxes },
+    { to: '/suppliers', label: 'Supplier Portal', icon: Building2 },
+    { to: '/logistics', label: 'Logistics & Fleet', icon: Truck },
+    { to: '/settings', label: 'Settings & Language', icon: Settings },
+    { to: '/profile', label: 'My Profile', icon: UserCircle },
+  ];
 
   const handleLogout = async () => {
     await signOut();
